@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AUDIT RIG: CALIBRATION PROTOCOL - PT Swakarsa Industri Tbk</title>
+  <!-- Load Tone.js untuk efek suara sintetis mekanis tanpa URL eksternal -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #070a10;
+      --card-bg: #0f1522;
+      --panel-bg: #131b2c;
+      --border-color: #23314d;
+      --text-main: #e2e8f0;
+      --text-muted: #7f92b0;
+      --accent-cyan: #38ef7d;
+      --accent-blue: #00d2ff;
+      --accent-gold: #f9e076;
+      --alert-red: #ff4757;
+      --glow-cyan: rgba(56, 239, 125, 0.35);
+      --glow-red: rgba(255, 71, 87, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(circle at 50% 0%, #162238 0%, transparent 60%),
+        linear-gradient(rgba(18, 26, 43, 0.4) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(18, 26, 43, 0.4) 1px, transparent 1px);
+      background-size: 100% 100%, 24px 24px, 24px 24px;
+      color: var(--text-main);
+      font-family: 'JetBrains Mono', monospace;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .game-shell {
+      width: 100%;
+      max-width: 1280px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      position: relative;
+    }
+
+    /* Top Game HUD */
+    .hud-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+    }
+
+    .brand-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--accent-gold);
+      letter-spacing: 1.2px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 10px var(--accent-cyan);
+      animation: pulse 1.6s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.6; }
+    }
+
+    .subtitle {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .hud-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .stat-pill {
+      background: #0a0f1a;
+      border: 1px solid var(--border-color);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      display: flex;
+      flex-direction: column;
+      min-width: 110px;
+    }
+
+    .stat-label {
+      font-size: 0.62rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .stat-val {
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: var(--accent-blue);
+    }
+
+    .btn-hud {
+      background: linear-gradient(135deg, #1d2b45, #121a2b);
+      border: 1px solid #354b75;
+      color: var(--text-main);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    .btn-hud:hover {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      transform: translateY(-1px);
+    }
+
+    /* Main Arena Grid */
+    .arena-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 980px) {
+      .arena-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Interactive SVG Rig Stage */
+    .rig-stage {
+      background: radial-gradient(circle at center, #131c2e 0%, #090d16 100%);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 480px;
+    }
+
+    .stage-overlay-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .stage-hint {
+      background: rgba(10, 15, 26, 0.85);
+      border: 1px solid #2b3c5e;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      color: var(--accent-gold);
+      backdrop-filter: blur(4px);
+    }
+
+    svg#auditRigSvg {
+      width: 100%;
+      height: auto;
+      max-height: 540px;
+      cursor: crosshair;
+    }
+
+    /* Interactive SVG Modules */
+    .rig-module {
+      cursor: pointer;
+      transition: filter 0.25s ease, transform 0.25s ease;
+    }
+
+    .rig-module:hover {
+      filter: drop-shadow(0 0 10px rgba(0, 210, 255, 0.7));
+    }
+
+    .rig-module.selected-module {
+      filter: drop-shadow(0 0 14px rgba(249, 224, 118, 0.9));
+    }
+
+    .alert-beacon {
+      animation: beaconFlash 1s infinite alternate;
+    }
+
+    @keyframes beaconFlash {
+      from { opacity: 0.4; }
+      to { opacity: 1; }
+    }
+
+    /* Smooth SVG Animations */
+    #balanceBeam {
+      transition: transform 0.75s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-origin: 480px 177px;
+    }
+
+    #panLeftGroup, #panRightGroup, #aje5Weight, #dialNeedle, #jawBlock, #agedRack {
+      transition: all 0.75s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes beamUnbalancedFloat {
+      0%, 100% { transform: rotate(15deg); }
+      50% { transform: rotate(18deg); }
+    }
+
+    @keyframes panLeftFloat {
+      0%, 100% { transform: translate(0px, -26px); }
+      50% { transform: translate(0px, -31px); }
+    }
+
+    @keyframes panRightFloat {
+      0%, 100% { transform: translate(0px, 26px); }
+      50% { transform: translate(0px, 31px); }
+    }
+
+    .unbalanced-beam {
+      animation: beamUnbalancedFloat 2.4s ease-in-out infinite;
+    }
+
+    .unbalanced-pan-left {
+      animation: panLeftFloat 2.4s ease-in-out infinite;
+    }
+
+    .unbalanced-pan-right {
+      animation: panRightFloat 2.4s ease-in-out infinite;
+    }
+
+    /* Right Console: Inspector & Calibration Deck */
+    .console-deck {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .deck-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 15px;
+      position: relative;
+    }
+
+    .deck-header {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Live Metrics */
+    .nrv-display {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .metric-big {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--accent-cyan);
+      text-shadow: 0 0 15px rgba(56, 239, 125, 0.25);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #090d16;
+      border-radius: 99px;
+      margin-top: 10px;
+      overflow: hidden;
+      border: 1px solid #1f2b42;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--alert-red), var(--accent-gold), var(--accent-cyan));
+      transition: width 0.5s ease;
+    }
+
+    /* Inspector Terminal Box */
+    .inspector-box {
+      background: #0a0e17;
+      border: 1px solid #283857;
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 155px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .insp-tag {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(255, 71, 87, 0.15);
+      color: var(--alert-red);
+      border: 1px solid rgba(255, 71, 87, 0.4);
+      margin-bottom: 6px;
+    }
+
+    .insp-tag.resolved {
+      background: rgba(56, 239, 125, 0.15);
+      color: var(--accent-cyan);
+      border-color: rgba(56, 239, 125, 0.4);
+    }
+
+    .insp-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--accent-gold);
+      margin-bottom: 6px;
+    }
+
+    .insp-desc {
+      font-size: 0.76rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+      margin-bottom: 10px;
+    }
+
+    /* Calibration Quiz / AJE Choices */
+    .aje-options {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .btn-aje-choice {
+      background: #162033;
+      border: 1px solid #2c3e61;
+      color: var(--text-main);
+      padding: 9px 12px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 0.74rem;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-aje-choice:hover:not(:disabled) {
+      background: #1f2e4a;
+      border-color: var(--accent-blue);
+      transform: translateX(3px);
+    }
+
+    .btn-aje-choice.correct-choice {
+      background: rgba(56, 239, 125, 0.16);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      font-weight: 700;
+    }
+
+    .btn-aje-choice.wrong-choice {
+      background: rgba(255, 71, 87, 0.2);
+      border-color: var(--alert-red);
+      color: var(--alert-red);
+      animation: shake 0.35s;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    /* Module Quick Selector Tabs */
+    .module-pills {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .mod-btn {
+      background: #101726;
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.2s;
+    }
+
+    .mod-btn.active-tab {
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+      background: #1a2336;
+    }
+
+    .mod-btn.done-tab {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--alert-red);
+    }
+
+    .done-tab .status-dot {
+      background: var(--accent-cyan);
+      box-shadow: 0 0 8px var(--accent-cyan);
+    }
+
+    /* Telemetry Footer */
+    .telemetry-bar {
+      margin-top: 18px;
+      padding: 12px 16px;
+      background: #090d16;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.8rem;
+    }
+
+    /* Custom Modal / Victory / Briefing Overlay */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 14, 0.86);
+      backdrop-filter: blur(6px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      background: #111827;
+      border: 1px solid #354a73;
+      border-radius: 14px;
+      max-width: 520px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
+      text-align: center;
+    }
+
+    .modal-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.2rem;
+      color: var(--accent-gold);
+      margin-bottom: 10px;
+    }
+
+    .modal-body {
+      font-size: 0.82rem;
+      line-height: 1.6;
+      color: #cbd5e1;
+      margin-bottom: 20px;
+      text-align: left;
+      background: #0a0e17;
+      padding: 14px;
+      border-radius: 8px;
+      border: 1px solid #1e293b;
+    }
+
+    .btn-primary-game {
+      background: linear-gradient(135deg, #38ef7d, #11998e);
+      color: #05140d;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+      letter-spacing: 0.8px;
+      box-shadow: 0 6px 20px rgba(56, 239, 125, 0.35);
+      transition: transform 0.2s;
+    }
+
+    .btn-primary-game:hover {
+      transform: scale(1.03);
+    }
+  </style>
+</head>
+<body>
+
+<div class="game-shell">
+  <!-- TOP GAME HUD -->
+  <header class="hud-header">
+    <div>
+      <div class="brand-title">
+        <span class="pulse-dot"></span>
+        RIG AUDIT BAB 16: SIKLUS PENJUALAN &amp; PIUTANG
+      </div>
+      <div class="subtitle">
+        Klien: PT Swakarsa Industri Tbk | Misi Kalibrasi Kertas Kerja Pemeriksaan (Arens &amp; SPAP)
+      </div>
+    </div>
+
+    <div class="hud-stats">
+      <div class="stat-pill">
+        <span class="stat-label">Skor Auditor</span>
+        <span class="stat-val" id="hudScore">0 PTS</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">Integritas Opini</span>
+        <span class="stat-val" id="hudProgress" style="color: var(--accent-gold);">0 / 4 MODUL</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">Waktu Audit</span>
+        <span class="stat-val" id="hudTimer" style="color: var(--accent-cyan);">03:00</span>
+      </div>
+      <button type="button" class="btn-hud" onclick="toggleSound()" id="btnSound">🔊 SFX: ON</button>
+      <button type="button" class="btn-hud" onclick="resetGame()">↻ RESET</button>
+    </div>
+  </header>
+
+  <!-- ARENA UTAMA -->
+  <div class="arena-grid">
+    <!-- KIRI: PANGGUNG RIG MEKANIK INTERAKTIF -->
+    <div class="rig-stage">
+      <div class="stage-overlay-top">
+        <div class="stage-hint" id="stageHint">⚡ KLIK KOMPONEN MESIN YANG MENYALA MERAH UNTUK INSPEKSI</div>
+      </div>
+
+      <svg id="auditRigSvg" viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="basePlateGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#1e293b" />
+            <stop offset="50%" stop-color="#111827" />
+            <stop offset="100%" stop-color="#090d16" />
+          </linearGradient>
+          <linearGradient id="railGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#94a3b8" />
+            <stop offset="100%" stop-color="#1e293b" />
+          </linearGradient>
+          <linearGradient id="brassKnurl" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#d4af37" />
+            <stop offset="50%" stop-color="#f9e076" />
+            <stop offset="100%" stop-color="#6b5208" />
+          </linearGradient>
+          <filter id="neonGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="4" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
+        </defs>
+
+        <!-- Kaki & Pelat Granit (Grounding SA 320 Materialitas) -->
+        <ellipse cx="210" cy="500" rx="38" ry="16" fill="#05070a" stroke="#1e293b" />
+        <ellipse cx="740" cy="500" rx="38" ry="16" fill="#05070a" stroke="#1e293b" />
+        <ellipse cx="480" cy="550" rx="44" ry="18" fill="#05070a" stroke="#1e293b" />
+
+        <path d="M 180 420 L 480 535 L 780 420 L 780 445 L 480 560 L 180 445 Z" fill="#0b0f19" stroke="#1e293b" />
+        <path d="M 180 420 L 480 305 L 780 420 L 480 535 Z" fill="url(#basePlateGrad)" stroke="#334155" stroke-width="2" />
+        <text x="480" y="515" fill="#64748b" font-size="9.5" text-anchor="middle" font-weight="700">
+          PELAT MATERIALITAS SA 320 (PM: Rp1,80M | TE: Rp1,08M | SUM: Rp54JT)
+        </text>
+
+        <!-- Rel Kembar Buku Besar GL 1130.01 & 1135.01 -->
+        <path d="M 280 385 L 440 325 L 452 329 L 292 389 Z" fill="url(#railGrad)" />
+        <path d="M 508 504 L 668 444 L 680 448 L 520 508 Z" fill="url(#railGrad)" />
+
+        <!-- MODUL 4: KERETA RAK UMUR PIUTANG & REKLASIFIKASI (Schedule B-1 & AJE 3,4,6) -->
+        <g id="mod_aje6" class="rig-module" onclick="selectModule('aje6')">
+          <path d="M 335 362 L 440 322 L 535 398 L 430 438 Z" fill="#1e293b" stroke="#64748b" stroke-width="1.8" />
+          <path d="M 358 362 L 393 348 L 413 363 L 378 377 Z" fill="#2d3c54" stroke="#7dd3fc" />
+          <path d="M 380 379 L 415 365 L 435 380 L 400 394 Z" fill="#364966" stroke="#7dd3fc" />
+          <path d="M 402 396 L 437 382 L 457 397 L 422 411 Z" fill="#42587a" stroke="#7dd3fc" />
+          <path id="agedSubstandard" d="M 424 413 L 459 399 L 479 414 L 444 428 Z" fill="#6e2c3a" stroke="#ff4757" stroke-width="1.5" />
+          <circle id="beacon_aje6" class="alert-beacon" cx="452" cy="413" r="6" fill="#ff4757" />
+          <rect x="275" y="428" width="175" height="20" rx="4" fill="#0f172a" stroke="#334155" />
+          <text id="lbl_aje6" x="362" y="441" fill="#f9e076" font-size="8.5" font-weight="700" text-anchor="middle">[4] RACK B-1: RETUR/LAPPING/AFILIASI</text>
+        </g>
+
+        <!-- MODUL 1: DETEKTOR KONFIRMASI POSITIF SA 505 (K-06 PT Delta Mandiri) -->
+        <g id="mod_aje1" class="rig-module" transform="translate(290, 235)" onclick="selectModule('aje1')">
+          <path d="M 10 15 L 70 -10 L 70 50 L 10 75 Z" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+          <ellipse cx="40" cy="32" rx="16" ry="8" fill="url(#brassKnurl)" />
+          <circle id="bulbFictitious" class="alert-beacon" cx="16" cy="-5" r="7" fill="#ff4757" filter="url(#neonGlow)" />
+          <rect x="-45" y="-32" width="165" height="20" rx="4" fill="#0f172a" stroke="#ff4757" id="box_aje1" />
+          <text id="txtFictitious" x="37" y="-19" fill="#ff4757" font-size="8.5" font-weight="700" text-anchor="middle">[1] F-888: FIKTIF (Rp950JT)</text>
+        </g>
+
+        <!-- MODUL 2: KALIPER MEKANIS PISAH BATAS FOB (Schedule B-3 Cutoff) -->
+        <g id="mod_aje2" class="rig-module" transform="translate(570, 295)" onclick="selectModule('aje2')">
+          <path d="M 15 11 L 65 -8 L 65 56 L 15 75 Z" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+          <rect id="jawBlock" x="25" y="18" width="22" height="36" rx="3" fill="#ff4757" stroke="#ff7675" stroke-width="1.5" />
+          <circle id="beacon_aje2" class="alert-beacon" cx="65" cy="-8" r="6" fill="#ff4757" />
+          <rect x="42" y="18" width="175" height="20" rx="4" fill="#0f172a" stroke="#ff4757" id="box_aje2" />
+          <text id="txtCutoff" x="129" y="31" fill="#ff4757" font-size="8.5" font-weight="700" text-anchor="middle">[2] CUTOFF FOB DEST (Rp3,95M)</text>
+        </g>
+
+        <!-- MODUL 3: NERACA LENGAN JUNGKIT REALIZABLE VALUE (Schedule B-4 ECL) -->
+        <g id="mod_aje5" class="rig-module" onclick="selectModule('aje5')">
+          <title>Klik piringan neraca untuk menginspeksi &amp; menyeimbangkan cadangan ECL (AJE 5)</title>
+          <path d="M 468 180 L 492 180 L 492 312 L 468 312 Z" fill="#334155" stroke="#64748b" stroke-width="1.5" />
+          <circle cx="480" cy="176" r="10" fill="url(#brassKnurl)" />
+
+          <!-- Lengan Neraca Berputar Dinamis -->
+          <g id="balanceBeam" class="unbalanced-beam">
+            <polygon points="355,172 605,172 605,182 355,182" fill="#94a3b8" stroke="#0f172a" stroke-width="1.5" />
+            <circle cx="375" cy="177" r="4" fill="#cbd5e0" />
+            <circle cx="585" cy="177" r="4" fill="#cbd5e0" />
+          </g>
+
+          <!-- Pan Kiri (Buku Klien: 1,54M) -->
+          <g id="panLeftGroup" class="unbalanced-pan-left">
+            <line x1="375" y1="180" x2="375" y2="232" stroke="#94a3b8" stroke-width="1.8" />
+            <path d="M 350 232 L 400 232 L 406 260 L 344 260 Z" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5" />
+            <rect x="359" y="218" width="32" height="14" rx="2" fill="url(#brassKnurl)" stroke="#574205" />
+            <text x="375" y="250" fill="#e2e8f0" font-size="8" font-weight="700" text-anchor="middle">BUKU: 1,54M</text>
+          </g>
+
+          <!-- Pan Kanan (Kebutuhan ECL Auditor: 3,95M) -->
+          <g id="panRightGroup" class="unbalanced-pan-right">
+            <line x1="585" y1="180" x2="585" y2="232" stroke="#94a3b8" stroke-width="1.8" />
+            <path id="panRight" d="M 560 232 L 610 232 L 616 260 L 554 260 Z" fill="#6e2c3a" stroke="#ff4757" stroke-width="1.5" />
+            <rect x="569" y="218" width="32" height="14" rx="2" fill="url(#brassKnurl)" stroke="#574205" />
+            <rect id="aje5Weight" x="566" y="202" width="38" height="16" rx="2" fill="#38ef7d" stroke="#0d9488" opacity="0" />
+            <text id="txtPanRight" x="585" y="250" fill="#ff7675" font-size="8" font-weight="700" text-anchor="middle">KURANG: 2,41M</text>
+          </g>
+
+          <!-- Jam Ukur Dial Indicator Defleksi -->
+          <g transform="translate(480, 102)">
+            <circle cx="0" cy="0" r="46" fill="#0f172a" stroke="#475569" stroke-width="3" />
+            <circle cx="0" cy="0" r="41" fill="#070a10" />
+            <line x1="0" y1="-37" x2="0" y2="-30" stroke="#38ef7d" stroke-width="2" />
+            <line x1="26" y1="-26" x2="21" y2="-21" stroke="#ff4757" stroke-width="2" />
+            <line x1="-26" y1="-26" x2="-21" y2="-21" stroke="#f9e076" stroke-width="2" />
+            <circle cx="0" cy="0" r="4.5" fill="url(#brassKnurl)" />
+            <line id="dialNeedle" x1="0" y1="0" x2="25" y2="-20" stroke="#ff4757" stroke-width="3" stroke-linecap="round" />
+            <text id="txtDial" x="0" y="24" fill="#ff4757" font-size="8" font-weight="700" text-anchor="middle">-Rp2,41M DEFLEKSI</text>
+          </g>
+          <rect x="395" y="34" width="170" height="20" rx="4" fill="#0f172a" stroke="#ff4757" id="box_aje5" />
+          <text id="lbl_aje5" x="480" y="47" fill="#ff4757" font-size="8.5" font-weight="700" text-anchor="middle">[3] NERACA CADANGAN ECL</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- KANAN: DEK INSPEKTOR & KALIBRASI JURNAL -->
+    <div class="console-deck">
+      <!-- Panel Metrik NRV & Progress -->
+      <div class="deck-card">
+        <div class="deck-header">
+          <span>NILAI REALISASI BERSIH (NRV) PIUTANG</span>
+          <span id="badgeMateriality" style="color: var(--alert-red);">SALAH SAJI &gt; TE</span>
+        </div>
+        <div class="nrv-display">
+          <div class="metric-big" id="valNRV">Rp36.960.000.000</div>
+          <div style="font-size: 0.72rem; color: var(--text-muted);" id="subStatus">Terdistorsi Salah Saji Material</div>
+        </div>
+        <!-- Kontrol Input Kustom NRV Awal -->
+        <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+          <input type="number" id="inputCustomNRV" value="36960000000" step="100000000" min="10000000000"
+            style="background: #0a0f1a; border: 1px solid #2b3c5e; color: var(--accent-blue); padding: 5px 8px; border-radius: 6px; font-family: inherit; font-size: 0.74rem; flex: 1; min-width: 140px;"
+            title="Masukkan NRV Awal (dalam Rupiah)" />
+          <button type="button" class="btn-hud" style="padding: 5px 10px; font-size: 0.7rem;" onclick="applyCustomNRV()">SET NRV</button>
+          <button type="button" class="btn-hud" style="padding: 5px 8px; font-size: 0.68rem;" onclick="setPresetNRV(36960000000)">36,96M</button>
+          <button type="button" class="btn-hud" style="padding: 5px 8px; font-size: 0.68rem;" onclick="setPresetNRV(50000000000)">50M</button>
+          <button type="button" class="btn-hud" style="padding: 5px 8px; font-size: 0.68rem;" onclick="setPresetNRV(25000000000)">25M</button>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <!-- Pemilih Cepat Modul Rig -->
+      <div class="deck-card">
+        <div class="deck-header">
+          <span>PILIH SUB-SISTEM RIG (1-4)</span>
+          <span style="color: var(--accent-blue);">KLIK UNTUK KALIBRASI</span>
+        </div>
+        <div class="module-pills">
+          <button type="button" class="mod-btn active-tab" id="tab_aje1" onclick="selectModule('aje1')">
+            <span>1. Konfirmasi F-888</span>
+            <span class="status-dot"></span>
+          </button>
+          <button type="button" class="mod-btn" id="tab_aje2" onclick="selectModule('aje2')">
+            <span>2. Kaliper Cutoff</span>
+            <span class="status-dot"></span>
+          </button>
+          <button type="button" class="mod-btn" id="tab_aje5" onclick="selectModule('aje5')">
+            <span>3. Neraca ECL PSAK 71</span>
+            <span class="status-dot"></span>
+          </button>
+          <button type="button" class="mod-btn" id="tab_aje6" onclick="selectModule('aje6')">
+            <span>4. Rak Retur &amp; Afiliasi</span>
+            <span class="status-dot"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Terminal Bukti & Tindakan Kalibrasi (Mini-Puzzle Audit) -->
+      <div class="deck-card">
+        <div class="deck-header">
+          <span>TERMINAL KERTAS KERJA (KKP)</span>
+          <span id="inspAsersi" style="color: var(--accent-gold);">ASERSI: EXISTENCE</span>
+        </div>
+        <div class="inspector-box">
+          <div>
+            <span class="insp-tag" id="inspStatusTag">ANOMALI TERDETEKSI</span>
+            <div class="insp-title" id="inspTitle">Detektor SA 505: Faktur F-888 (PT Delta Mandiri)</div>
+            <div class="insp-desc" id="inspDesc">
+              Konfirmasi positif kembali dengan selisih Rp950.000.000. Tidak ditemukan Delivery Order (DO) maupun bukti pengiriman gudang per 31 Des 2023. Pilih prosedur kalibrasi yang tepat:
+            </div>
+          </div>
+
+          <div class="aje-options" id="ajeOptionsContainer">
+            <!-- Diisi dinamis oleh JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TELEMETRI FOOTER -->
+  <div class="telemetry-bar">
+    <div>
+      <span style="color: var(--text-muted);">OPINI AUDITOR INDEPENDEN: </span>
+      <span id="txtOpinion" style="color: var(--alert-red); font-weight: 800;">OPINI TIDAK WAJAR (ADVERSE OPINION)</span>
+    </div>
+    <div>
+      <span style="color: var(--text-muted);">SISA SALAH SAJI LABA: </span>
+      <span id="valMisstatement" style="color: var(--alert-red); font-weight: 800;">Rp4.303.000.000</span>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL BRIEFING / VICTORY / GAME OVER -->
+<div class="modal-backdrop" id="gameModal">
+  <div class="modal-card">
+    <div class="modal-title" id="modalTitle">PROTOKOL KALIBRASI RIG AUDIT BAB 16</div>
+    <div class="modal-body" id="modalBody">
+      Selamat datang, <b>Senior Auditor</b>! Mesin pengujian saldo piutang <b>PT Swakarsa Industri Tbk</b> mendeteksi 4 anomali material di atas <i>Tolerable Error (Rp1,08 Miliar)</i>.<br><br>
+      <b>Cara Bermain:</b><br>
+      1. Klik komponen mekanik pada Rig Isometrik (atau tombol sub-sistem).<br>
+      2. Analisis temuan bukti audit SPAP &amp; PSAK.<br>
+      3. Pilih <b>Jurnal Penyesuaian (AJE)</b> yang akurat untuk menstabilkan neraca mekanik sebelum waktu habis!
+    </div>
+    <button type="button" class="btn-primary-game" id="modalBtn" onclick="startGame()">MULAI AUDIT LAPANGAN</button>
+  </div>
+</div>
+
+<script>
+  // Data Interaktif Setiap Modul Rig Audit Bab 16
+  const MODULES = {
+    aje1: {
+      id: 'aje1',
+      title: 'Detektor SA 505: Faktur F-888 (PT Delta Mandiri)',
+      asersi: 'ASERSI: EXISTENCE / OCCURRENCE',
+      desc: 'Konfirmasi positif K-06 menyatakan saldo Rp950.000.000 tidak diakui pelanggan. Inspeksi fisik membuktikan tidak ada Delivery Order (DO) keluar dari gudang.',
+      resolvedDesc: 'TERKALIBRASI: Penjualan fiktif F-888 sebesar Rp950.000.000 telah dieliminasi melalui AJE 1. Lampu detektor SA 505 hijau.',
+      nrvImpact: 950000000,
+      profitImpact: 950000000,
+      options: [
+        { text: 'AJE 1: Dr. Penjualan Rp950Jt / Cr. Piutang Usaha Rp950Jt', correct: true },
+        { text: 'Abaikan karena masih di bawah Performance Materiality Rp1,80M', correct: false },
+        { text: 'Reklasifikasi ke Piutang Pihak Berelasi di CALK', correct: false }
+      ]
+    },
+    aje2: {
+      id: 'aje2',
+      title: 'Kaliper Pisah Batas: Pengiriman FOB Destination',
+      asersi: 'ASERSI: CUTOFF (SCHEDULE B-3)',
+      desc: 'Terdapat 3 faktur akhir tahun senilai Rp3.950.000.000 bersyarat FOB Destination yang baru tiba di gudang pembeli pada 2–4 Januari 2024 (Margin laba 20%).',
+      resolvedDesc: 'TERKALIBRASI: Pengakuan pendapatan Rp3,95M ditangguhkan ke periode 2024 (AJE 2) & persediaan dalam perjalanan dipulihkan.',
+      nrvImpact: 3950000000,
+      profitImpact: 790000000,
+      options: [
+        { text: 'Tetap akui di 2023 karena barang sudah keluar pabrik', correct: false },
+        { text: 'AJE 2: Dr. Penjualan Rp3,95M / Cr. Piutang Rp3,95M (+Sesuaikan HPP)', correct: true },
+        { text: 'Catat sebagai Cadangan Kerugian Piutang Rp3,95M', correct: false }
+      ]
+    },
+    aje5: {
+      id: 'aje5',
+      title: 'Neraca Lengan Jungkit: Estimasi ECL (PSAK 71)',
+      asersi: 'ASERSI: REALIZABLE VALUE (SA 540)',
+      desc: 'Cadangan kerugian piutang buku klien hanya Rp1,54M, sedangkan model matriks provisi kerugian kredit ekspektasian (ECL) auditor mensyaratkan Rp3,953M (Defleksi -Rp2,413M).',
+      resolvedDesc: 'TERKALIBRASI: Provisi tambahan Rp2.413.000.000 dibukukan (AJE 5). Lengan neraca dan jam ukur defleksi kini berada pada titik 0 seimbang.',
+      nrvImpact: 2413000000,
+      profitImpact: 2413000000,
+      options: [
+        { text: 'AJE 5: Dr. Beban Kerugian Kredit Rp2,413M / Cr. CKP Rp2,413M', correct: true },
+        { text: 'Hapus buku langsung seluruh piutang > 90 hari', correct: false },
+        { text: 'Kurangi saldo Penjualan Bruto sebesar Rp2,413M', correct: false }
+      ]
+    },
+    aje6: {
+      id: 'aje6',
+      title: 'Rak Umur B-1: Retur, Lapping Kas & Afiliasi',
+      asersi: 'ASERSI: PRESENTATION & ACCURACY',
+      desc: 'Ditemukan memo kredit retur Rp150Jt belum dicatat, pelunasan tertunda (lapping) Rp500Jt sudah masuk rekening koran, serta piutang afiliasi Rp1,5M tercampur di piutang usaha.',
+      resolvedDesc: 'TERKALIBRASI: Retur Rp150Jt & kas lapping Rp500Jt disesuaikan, serta piutang afiliasi Rp1,5M direklasifikasi terpisah sesuai PSAK.',
+      nrvImpact: 650000000,
+      profitImpact: 150000000,
+      options: [
+        { text: 'Gabungkan seluruh saldo afiliasi agar rasio lancar tinggi', correct: false },
+        { text: 'Hapus piutang lapping Rp500Jt sebagai beban kerugian', correct: false },
+        { text: 'AJE 3,4,6: Catat Retur Rp150Jt, Akui Kas Rp500Jt & Reklasifikasi Afiliasi', correct: true }
+      ]
+    }
+  };
+
+  // Game State
+  let baseNRV = 36960000000;
+  let gameState = {
+    started: false,
+    soundOn: true,
+    score: 0,
+    timeLeft: 180,
+    timerInterval: null,
+    activeModule: 'aje1',
+    solved: {
+      aje1: false,
+      aje2: false,
+      aje5: false,
+      aje6: false
+    }
+  };
+
+  const BASE_MISSTATEMENT = 4303000000;
+
+  function applyCustomNRV() {
+    const inputVal = parseFloat(document.getElementById('inputCustomNRV').value);
+    if (!isNaN(inputVal) && inputVal >= 8000000000) {
+      baseNRV = Math.round(inputVal);
+      playSFX('click');
+      updateRigVisuals();
+      document.getElementById('stageHint').textContent = `⚙ NRV AWAL DIUBAH KE Rp${baseNRV.toLocaleString('id-ID')}`;
+    } else {
+      playSFX('error');
+      document.getElementById('stageHint').textContent = '⚠ MINIMAL NRV AWAL ADALAH Rp8.000.000.000';
+    }
+  }
+
+  function setPresetNRV(amount) {
+    document.getElementById('inputCustomNRV').value = amount;
+    applyCustomNRV();
+  }
+
+  // Audio Synthesizer dengan Tone.js
+  let synth = null;
+  function playSFX(type) {
+    if (!gameState.soundOn) return;
+    try {
+      if (Tone.context.state !== 'running') {
+        Tone.start();
+      }
+      if (!synth) {
+        synth = new Tone.PolySynth(Tone.Synth).toDestination();
+        synth.volume.value = -8;
+      }
+      const now = Tone.now();
+      if (type === 'click') {
+        synth.triggerAttackRelease('C5', '32n', now);
+      } else if (type === 'success') {
+        synth.triggerAttackRelease(['C5', 'E5', 'G5'], '16n', now);
+        synth.triggerAttackRelease('C6', '8n', now + 0.12);
+      } else if (type === 'error') {
+        synth.triggerAttackRelease(['F2', 'F#2'], '8n', now);
+      } else if (type === 'victory') {
+        synth.triggerAttackRelease(['C4', 'E4', 'G4', 'C5'], '4n', now);
+      }
+    } catch (e) {
+      // Fallback aman jika browser memblokir audio
+    }
+  }
+
+  function toggleSound() {
+    gameState.soundOn = !gameState.soundOn;
+    document.getElementById('btnSound').textContent = gameState.soundOn ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+  }
+
+  function startGame() {
+    document.getElementById('gameModal').classList.add('hidden');
+    gameState.started = true;
+    playSFX('click');
+    startTimer();
+    selectModule('aje1');
+  }
+
+  function startTimer() {
+    clearInterval(gameState.timerInterval);
+    gameState.timerInterval = setInterval(() => {
+      if (gameState.timeLeft > 0) {
+        gameState.timeLeft--;
+        updateTimerHUD();
+      } else {
+        clearInterval(gameState.timerInterval);
+        showEndModal(false);
+      }
+    }, 1000);
+  }
+
+  function updateTimerHUD() {
+    const mins = String(Math.floor(gameState.timeLeft / 60)).padStart(2, '0');
+    const secs = String(gameState.timeLeft % 60).padStart(2, '0');
+    const timerEl = document.getElementById('hudTimer');
+    timerEl.textContent = `${mins}:${secs}`;
+    timerEl.style.color = gameState.timeLeft <= 30 ? 'var(--alert-red)' : 'var(--accent-cyan)';
+  }
+
+  function selectModule(modId) {
+    playSFX('click');
+    gameState.activeModule = modId;
+
+    // Highlight tab & SVG group
+    ['aje1', 'aje2', 'aje5', 'aje6'].forEach(id => {
+      const tab = document.getElementById('tab_' + id);
+      const svgGroup = document.getElementById('mod_' + id);
+      if (tab) tab.classList.toggle('active-tab', id === modId);
+      if (svgGroup) svgGroup.classList.toggle('selected-module', id === modId);
+    });
+
+    renderInspector(modId);
+  }
+
+  function renderInspector(modId) {
+    const mod = MODULES[modId];
+    const isSolved = gameState.solved[modId];
+
+    document.getElementById('inspAsersi').textContent = mod.asersi;
+    document.getElementById('inspTitle').textContent = mod.title;
+
+    const tagEl = document.getElementById('inspStatusTag');
+    const descEl = document.getElementById('inspDesc');
+    const optionsEl = document.getElementById('ajeOptionsContainer');
+
+    if (isSolved) {
+      tagEl.textContent = '✓ TERKALIBRASI & VALID';
+      tagEl.classList.add('resolved');
+      descEl.textContent = mod.resolvedDesc;
+      optionsEl.innerHTML = `<div style="font-size: 0.75rem; color: var(--accent-cyan); padding: 8px; background: rgba(56,239,125,0.08); border-radius: 6px; border: 1px solid rgba(56,239,125,0.3);">
+        Prosedur audit selesai. Pilih modul rig lain yang masih menyala merah!
+      </div>`;
+    } else {
+      tagEl.textContent = '⚠ ANOMALI MATERIAL TERDETEKSI';
+      tagEl.classList.remove('resolved');
+      descEl.textContent = mod.desc;
+      optionsEl.innerHTML = '';
+
+      mod.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-aje-choice';
+        btn.innerHTML = `<span>${opt.text}</span><span>▶</span>`;
+        btn.onclick = () => handleChoice(modId, opt.correct, btn);
+        optionsEl.appendChild(btn);
+      });
+    }
+  }
+
+  function handleChoice(modId, isCorrect, btnEl) {
+    if (gameState.solved[modId]) return;
+
+    if (isCorrect) {
+      playSFX('success');
+      btnEl.classList.add('correct-choice');
+      gameState.solved[modId] = true;
+      gameState.score += 250 + Math.floor(gameState.timeLeft * 1.5);
+
+      document.getElementById('tab_' + modId).classList.add('done-tab');
+      updateRigVisuals();
+      renderInspector(modId);
+
+      // Cek apakah semua 4 modul selesai
+      const solvedCount = Object.values(gameState.solved).filter(Boolean).length;
+      if (solvedCount === 4) {
+        clearInterval(gameState.timerInterval);
+        setTimeout(() => {
+          playSFX('victory');
+          showEndModal(true);
+        }, 700);
+      } else {
+        // Otomatis arahkan hint ke modul berikutnya yang belum selesai
+        const nextMod = ['aje1', 'aje2', 'aje5', 'aje6'].find(id => !gameState.solved[id]);
+        if (nextMod) {
+          document.getElementById('stageHint').textContent = `✓ BAGUS! LANJUTKAN INSPEKSI KE MODUL BERIKUTNYA`;
+        }
+      }
+    } else {
+      playSFX('error');
+      btnEl.classList.add('wrong-choice');
+      gameState.score = Math.max(0, gameState.score - 75);
+      gameState.timeLeft = Math.max(5, gameState.timeLeft - 10);
+      updateTimerHUD();
+      document.getElementById('hudScore').textContent = `${gameState.score} PTS`;
+      document.getElementById('stageHint').textContent = `❌ JURNAL KELIRU! PENALTI -10 DETIK & -75 POIN`;
+      setTimeout(() => btnEl.classList.remove('wrong-choice'), 500);
+    }
+  }
+
+  function updateRigVisuals() {
+    let currentNRV = baseNRV;
+    let misstatement = BASE_MISSTATEMENT;
+    let solvedCount = 0;
+
+    // 1. Modul AJE 1
+    if (gameState.solved.aje1) {
+      solvedCount++;
+      currentNRV -= MODULES.aje1.nrvImpact;
+      misstatement -= MODULES.aje1.profitImpact;
+      document.getElementById('bulbFictitious').setAttribute('fill', '#38ef7d');
+      document.getElementById('bulbFictitious').classList.remove('alert-beacon');
+      document.getElementById('txtFictitious').setAttribute('fill', '#38ef7d');
+      document.getElementById('txtFictitious').textContent = '[1] F-888: TERELIMINASI';
+      document.getElementById('box_aje1').setAttribute('stroke', '#38ef7d');
+    }
+
+    // 2. Modul AJE 2
+    if (gameState.solved.aje2) {
+      solvedCount++;
+      currentNRV -= MODULES.aje2.nrvImpact;
+      misstatement -= MODULES.aje2.profitImpact;
+      document.getElementById('jawBlock').setAttribute('fill', '#38ef7d');
+      document.getElementById('jawBlock').setAttribute('stroke', '#38ef7d');
+      document.getElementById('beacon_aje2').setAttribute('fill', '#38ef7d');
+      document.getElementById('beacon_aje2').classList.remove('alert-beacon');
+      document.getElementById('txtCutoff').setAttribute('fill', '#38ef7d');
+      document.getElementById('txtCutoff').textContent = '[2] CUTOFF: VALID 2024';
+      document.getElementById('box_aje2').setAttribute('stroke', '#38ef7d');
+    }
+
+    // 3. Modul AJE 5 (Neraca & Dial)
+    if (gameState.solved.aje5) {
+      solvedCount++;
+      currentNRV -= MODULES.aje5.nrvImpact;
+      misstatement -= MODULES.aje5.profitImpact;
+      const beamEl = document.getElementById('balanceBeam');
+      const panLeftEl = document.getElementById('panLeftGroup');
+      const panRightEl = document.getElementById('panRightGroup');
+      beamEl.classList.remove('unbalanced-beam');
+      panLeftEl.classList.remove('unbalanced-pan-left');
+      panRightEl.classList.remove('unbalanced-pan-right');
+      beamEl.style.transform = 'rotate(0deg)';
+      panLeftEl.style.transform = 'translate(0px, 0px)';
+      panRightEl.style.transform = 'translate(0px, 0px)';
+      document.getElementById('aje5Weight').setAttribute('opacity', '1');
+      document.getElementById('dialNeedle').setAttribute('x2', '0');
+      document.getElementById('dialNeedle').setAttribute('y2', '-30');
+      document.getElementById('dialNeedle').setAttribute('stroke', '#38ef7d');
+      document.getElementById('txtDial').textContent = '0 DEFLEKSI (SEIMBANG)';
+      document.getElementById('txtDial').setAttribute('fill', '#38ef7d');
+      document.getElementById('panRight').setAttribute('fill', '#143829');
+      document.getElementById('panRight').setAttribute('stroke', '#38ef7d');
+      document.getElementById('txtPanRight').setAttribute('fill', '#38ef7d');
+      document.getElementById('txtPanRight').textContent = 'ECL: 3,95M (OK)';
+      document.getElementById('lbl_aje5').setAttribute('fill', '#38ef7d');
+      document.getElementById('box_aje5').setAttribute('stroke', '#38ef7d');
+    }
+
+    // 4. Modul AJE 6 (Rak Umur)
+    if (gameState.solved.aje6) {
+      solvedCount++;
+      currentNRV -= MODULES.aje6.nrvImpact;
+      misstatement -= MODULES.aje6.profitImpact;
+      document.getElementById('agedSubstandard').setAttribute('fill', '#143829');
+      document.getElementById('agedSubstandard').setAttribute('stroke', '#38ef7d');
+      document.getElementById('beacon_aje6').setAttribute('fill', '#38ef7d');
+      document.getElementById('beacon_aje6').classList.remove('alert-beacon');
+      document.getElementById('lbl_aje6').setAttribute('fill', '#38ef7d');
+    }
+
+    // Update HUD & Telemetri
+    document.getElementById('hudScore').textContent = `${gameState.score} PTS`;
+    document.getElementById('hudProgress').textContent = `${solvedCount} / 4 MODUL`;
+    document.getElementById('progressFill').style.width = `${(solvedCount / 4) * 100}%`;
+
+    document.getElementById('valNRV').textContent = 'Rp' + currentNRV.toLocaleString('id-ID');
+    const finalMis = Math.max(0, misstatement);
+    const misEl = document.getElementById('valMisstatement');
+    misEl.textContent = 'Rp' + finalMis.toLocaleString('id-ID');
+    misEl.style.color = finalMis === 0 ? 'var(--accent-cyan)' : 'var(--alert-red)';
+
+    const opinionEl = document.getElementById('txtOpinion');
+    const badgeMat = document.getElementById('badgeMateriality');
+    const subStatus = document.getElementById('subStatus');
+
+    if (solvedCount === 4) {
+      opinionEl.textContent = 'WAJAR TANPA PENGECUALIAN (UNMODIFIED OPINION)';
+      opinionEl.style.color = 'var(--accent-cyan)';
+      badgeMat.textContent = 'WAJAR SESUAI SAK';
+      badgeMat.style.color = 'var(--accent-cyan)';
+      subStatus.textContent = 'Seluruh Asersi Tervalidasi';
+      subStatus.style.color = 'var(--accent-cyan)';
+      document.getElementById('stageHint').textContent = '★ KALIBRASI RIG SEMPURNA! LAPORAN AUDITOR INDEPENDEN SIAP TERBIT';
+    } else if (finalMis <= 1080000000) {
+      opinionEl.textContent = 'WAJAR DENGAN PENGECUALIAN (QUALIFIED)';
+      opinionEl.style.color = 'var(--accent-gold)';
+      badgeMat.textContent = 'SISA < TE (Rp1,08M)';
+      badgeMat.style.color = 'var(--accent-gold)';
+    }
+  }
+
+  function showEndModal(isVictory) {
+    const modal = document.getElementById('gameModal');
+    const title = document.getElementById('modalTitle');
+    const body = document.getElementById('modalBody');
+    const btn = document.getElementById('modalBtn');
+    const finalNRV = baseNRV - (MODULES.aje1.nrvImpact + MODULES.aje2.nrvImpact + MODULES.aje5.nrvImpact + MODULES.aje6.nrvImpact);
+
+    modal.classList.remove('hidden');
+    if (isVictory) {
+      title.textContent = '🏆 AUDIT SELESAI: OPINI WTP TERBIT!';
+      title.style.color = 'var(--accent-cyan)';
+      body.innerHTML = `
+        Luar biasa, <b>Senior Auditor</b>! Anda berhasil mengkalibrasi seluruh rig mekanik KKP Bab 16 <b>PT Swakarsa Industri Tbk</b>.<br><br>
+        • <b>NRV Piutang Final:</b> Rp${finalNRV.toLocaleString('id-ID')}<br>
+        • <b>Sisa Salah Saji Material:</b> Rp0 (Terkoreksi Penuh)<br>
+        • <b>Skor Akhir Anda:</b> <span style="color:var(--accent-gold); font-weight:800;">${gameState.score} PTS</span><br>
+        • <b>Opini Audit:</b> Wajar Tanpa Pengecualian (Unmodified)
+      `;
+      btn.textContent = 'MAIN LAGI';
+      btn.onclick = resetGame;
+    } else {
+      title.textContent = '⏰ BATAS WAKTU PELAPORAN HABIS';
+      title.style.color = 'var(--alert-red)';
+      body.innerHTML = `
+        Batas waktu penerbitan Laporan Auditor Independen telah berakhir sebelum seluruh salah saji material berhasil dikoreksi.<br><br>
+        • <b>Skor Tercapai:</b> ${gameState.score} PTS<br>
+        • <b>Status Opini:</b> Masih mengandung salah saji material di atas Tolerable Error.
+      `;
+      btn.textContent = 'ULANGI KALIBRASI';
+      btn.onclick = resetGame;
+    }
+  }
+
+  function resetGame() {
+    clearInterval(gameState.timerInterval);
+    gameState = {
+      started: true,
+      soundOn: gameState.soundOn,
+      score: 0,
+      timeLeft: 180,
+      timerInterval: null,
+      activeModule: 'aje1',
+      solved: { aje1: false, aje2: false, aje5: false, aje6: false }
+    };
+
+    // Reset Visual SVG
+    document.getElementById('bulbFictitious').setAttribute('fill', '#ff4757');
+    document.getElementById('bulbFictitious').classList.add('alert-beacon');
+    document.getElementById('txtFictitious').setAttribute('fill', '#ff4757');
+    document.getElementById('txtFictitious').textContent = '[1] F-888: FIKTIF (Rp950JT)';
+    document.getElementById('box_aje1').setAttribute('stroke', '#ff4757');
+
+    document.getElementById('jawBlock').setAttribute('fill', '#ff4757');
+    document.getElementById('jawBlock').setAttribute('stroke', '#ff7675');
+    document.getElementById('beacon_aje2').setAttribute('fill', '#ff4757');
+    document.getElementById('beacon_aje2').classList.add('alert-beacon');
+    const beamReset = document.getElementById('balanceBeam');
+    const panLeftReset = document.getElementById('panLeftGroup');
+    const panRightReset = document.getElementById('panRightGroup');
+    beamReset.style.transform = '';
+    panLeftReset.style.transform = '';
+    panRightReset.style.transform = '';
+    beamReset.classList.add('unbalanced-beam');
+    panLeftReset.classList.add('unbalanced-pan-left');
+    panRightReset.classList.add('unbalanced-pan-right');
+    document.getElementById('aje5Weight').setAttribute('opacity', '0');
+    document.getElementById('dialNeedle').setAttribute('x2', '25');
+    document.getElementById('dialNeedle').setAttribute('y2', '-20');
+    document.getElementById('dialNeedle').setAttribute('stroke', '#ff4757');
+    document.getElementById('txtDial').textContent = '-Rp2,41M DEFLEKSI';
+    document.getElementById('txtDial').setAttribute('fill', '#ff4757');
+    document.getElementById('panRight').setAttribute('fill', '#6e2c3a');
+    document.getElementById('panRight').setAttribute('stroke', '#ff4757');
+    document.getElementById('txtPanRight').setAttribute('fill', '#ff7675');
+    document.getElementById('txtPanRight').textContent = 'KURANG: 2,41M';
+    document.getElementById('lbl_aje5').setAttribute('fill', '#ff4757');
+    document.getElementById('box_aje5').setAttribute('stroke', '#ff4757');
+
+    document.getElementById('agedSubstandard').setAttribute('fill', '#6e2c3a');
+    document.getElementById('agedSubstandard').setAttribute('stroke', '#ff4757');
+    document.getElementById('beacon_aje6').setAttribute('fill', '#ff4757');
+    document.getElementById('beacon_aje6').classList.add('alert-beacon');
+    document.getElementById('lbl_aje6').setAttribute('fill', '#f9e076');
+
+    ['aje1', 'aje2', 'aje5', 'aje6'].forEach(id => {
+      document.getElementById('tab_' + id).classList.remove('done-tab');
+    });
+
+    document.getElementById('txtOpinion').textContent = 'OPINI TIDAK WAJAR (ADVERSE OPINION)';
+    document.getElementById('txtOpinion').style.color = 'var(--alert-red)';
+    document.getElementById('badgeMateriality').textContent = 'SALAH SAJI > TE';
+    document.getElementById('badgeMateriality').style.color = 'var(--alert-red)';
+    document.getElementById('subStatus').textContent = 'Terdistorsi Salah Saji Material';
+    document.getElementById('subStatus').style.color = 'var(--text-muted)';
+    document.getElementById('stageHint').textContent = '⚡ KLIK KOMPONEN MESIN YANG MENYALA MERAH UNTUK INSPEKSI';
+
+    document.getElementById('gameModal').classList.add('hidden');
+    updateTimerHUD();
+    updateRigVisuals();
+    selectModule('aje1');
+    startTimer();
+  }
+</script>
+
+</body>
+</html>
